@@ -549,7 +549,12 @@ class DesktopEeveeApp:
                 self.canvas.create_text(p["x"], p["y"], text="Zzz", fill="#4B7DEB", font=("Segoe UI", 12, "bold"))
 
 
+
 if __name__ == "__main__":
-    root = tk.Tk()
-    app = DesktopEeveeApp(root)
-    root.mainloop()
+    try:
+        root = tk.Tk()
+        app = DesktopEeveeApp(root)
+        root.mainloop()
+    except Exception as e:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0, f"Fehler beim Starten:\n{e}", "PokemonDesktopPet Fehler", 0x10)

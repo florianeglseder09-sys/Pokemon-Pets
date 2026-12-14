@@ -1,216 +1,197 @@
 import math
 import random
-import sys
-from PyQt6.QtCore import QPoint, QRectF, Qt, QTimer
-from PyQt6.QtGui import (
-    QAction,
-    QBrush,
-    QColor,
-    QFont,
-    QIcon,
-    QPainter,
-    QPainterPath,
-    QPen,
-    QPixmap,
-)
-from PyQt6.QtWidgets import (
-    QApplication,
-    QMenu,
-    QSystemTrayIcon,
-    QWidget,
-)
+import tkinter as tk
+from tkinter import ttk
 
 EEVEE_LINEUP = {
     "Evoli": {
-        "body": QColor(196, 142, 82),
-        "dark": QColor(122, 78, 38),
-        "ruff": QColor(246, 232, 198),
-        "accent": QColor(196, 142, 82),
-        "ear_style": "eevee",
-        "tail_style": "bushy",
+        "body": "#C48E52",
+        "dark": "#7A4E26",
+        "ruff": "#F6E8C6",
+        "accent": "#C48E52",
+        "ear": "eevee",
+        "tail": "bushy",
+        "gem": None,
         "cheek": None,
-        "head_gem": None,
     },
     "Aquana": {
-        "body": QColor(78, 186, 226),
-        "dark": QColor(36, 122, 178),
-        "ruff": QColor(238, 248, 255),
-        "accent": QColor(145, 224, 248),
-        "ear_style": "fin",
-        "tail_style": "fin",
+        "body": "#4EBAE2",
+        "dark": "#247AB2",
+        "ruff": "#EEF8FF",
+        "accent": "#91E0F8",
+        "ear": "fin",
+        "tail": "fin",
+        "gem": None,
         "cheek": None,
-        "head_gem": None,
     },
     "Blitza": {
-        "body": QColor(245, 214, 52),
-        "dark": QColor(196, 162, 24),
-        "ruff": QColor(255, 248, 175),
-        "accent": QColor(245, 214, 52),
-        "ear_style": "spiky",
-        "tail_style": "spiky",
+        "body": "#F5D634",
+        "dark": "#C4A218",
+        "ruff": "#FFF8AF",
+        "accent": "#F5D634",
+        "ear": "spiky",
+        "tail": "spiky",
+        "gem": None,
         "cheek": None,
-        "head_gem": None,
     },
     "Flamara": {
-        "body": QColor(244, 118, 42),
-        "dark": QColor(186, 68, 24),
-        "ruff": QColor(255, 218, 92),
-        "accent": QColor(255, 196, 48),
-        "ear_style": "eevee",
-        "tail_style": "flame",
+        "body": "#F4762A",
+        "dark": "#BA4418",
+        "ruff": "#FFDA5C",
+        "accent": "#FFC430",
+        "ear": "eevee",
+        "tail": "flame",
+        "gem": "#FFDA5C",
         "cheek": None,
-        "head_gem": QColor(255, 218, 92),
     },
     "Psiana": {
-        "body": QColor(196, 152, 224),
-        "dark": QColor(142, 98, 178),
-        "ruff": QColor(196, 152, 224),
-        "accent": QColor(232, 78, 128),
-        "ear_style": "cat_tuft",
-        "tail_style": "fork",
+        "body": "#C498E0",
+        "dark": "#8E62B2",
+        "ruff": "#C498E0",
+        "accent": "#E84E80",
+        "ear": "cat_tuft",
+        "tail": "fork",
+        "gem": "#E84E80",
         "cheek": None,
-        "head_gem": QColor(232, 78, 128),
     },
     "Nachtara": {
-        "body": QColor(52, 56, 68),
-        "dark": QColor(28, 30, 38),
-        "ruff": QColor(52, 56, 68),
-        "accent": QColor(248, 214, 68),
-        "ear_style": "eevee",
-        "tail_style": "ring",
+        "body": "#343844",
+        "dark": "#1C1E26",
+        "ruff": "#343844",
+        "accent": "#F8D644",
+        "ear": "eevee",
+        "tail": "ring",
+        "gem": "#F8D644",
         "cheek": None,
-        "head_gem": QColor(248, 214, 68),
     },
     "Folipurba": {
-        "body": QColor(178, 214, 92),
-        "dark": QColor(92, 154, 56),
-        "ruff": QColor(178, 214, 92),
-        "accent": QColor(92, 154, 56),
-        "ear_style": "leaf",
-        "tail_style": "leaf",
+        "body": "#B2D65C",
+        "dark": "#5C9A38",
+        "ruff": "#B2D65C",
+        "accent": "#5C9A38",
+        "ear": "leaf",
+        "tail": "leaf",
+        "gem": None,
         "cheek": None,
-        "head_gem": None,
     },
     "Glaziola": {
-        "body": QColor(138, 214, 236),
-        "dark": QColor(58, 138, 186),
-        "ruff": QColor(232, 248, 255),
-        "accent": QColor(68, 148, 204),
-        "ear_style": "long_wing",
-        "tail_style": "blade",
+        "body": "#8AD6EC",
+        "dark": "#3A8ABA",
+        "ruff": "#E8F8FF",
+        "accent": "#4494CC",
+        "ear": "long_wing",
+        "tail": "blade",
+        "gem": None,
         "cheek": None,
-        "head_gem": None,
     },
     "Feelinara": {
-        "body": QColor(248, 216, 224),
-        "dark": QColor(214, 138, 162),
-        "ruff": QColor(248, 216, 224),
-        "accent": QColor(238, 92, 146),
-        "ear_style": "eevee",
-        "tail_style": "ribbon",
-        "cheek": QColor(245, 145, 175),
-        "head_gem": None,
+        "body": "#F8D8E0",
+        "dark": "#D68AA2",
+        "ruff": "#F8D8E0",
+        "accent": "#EE5C92",
+        "ear": "eevee",
+        "tail": "ribbon",
+        "gem": None,
+        "cheek": "#F591AF",
     },
 }
 
 
-class EeveelutionPet(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.current_name = "Evoli"
+class DesktopEeveeApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("Evoli Desktop-Steuerung")
+        self.root.geometry("310x115+60+60")
+        self.root.attributes("-topmost", True)
+
+        self.current_name = tk.StringVar(value="Evoli")
         self.state = "walk"  # "walk", "sleep", "happy", "drag"
-        self.direction = 1   # 1 = rechts, -1 = links
-        self.anim_frame = 0
+        self.direction = 1
+        self.frame = 0
         self.walk_ticks = 0
         self.happy_ticks = 0
         self.particles = []
-        self.drag_offset = QPoint()
-        self.press_pos = QPoint()
+        self.drag_start_x = 0
+        self.drag_start_y = 0
+        self.press_x = 0
+        self.press_y = 0
 
-        self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint |
-            Qt.WindowType.WindowStaysOnTopHint |
-            Qt.WindowType.Tool
+        self.build_control_panel()
+
+        # Eigenes transparentes Fenster für das Pokémon
+        self.pet_win = tk.Toplevel(self.root)
+        self.pet_win.overrideredirect(True)
+        self.pet_win.attributes("-topmost", True)
+
+        # Transparente Farbe unter Windows festlegen
+        self.trans_key = "#010203"
+        self.pet_win.configure(bg=self.trans_key)
+        try:
+            self.pet_win.wm_attributes("-transparentcolor", self.trans_key)
+        except tk.TclError:
+            pass
+
+        self.win_w = 210
+        self.win_h = 185
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+
+        start_x = max(20, (screen_w - self.win_w) // 2)
+        start_y = max(20, screen_h - self.win_h - 70)
+        self.pet_win.geometry(f"{self.win_w}x{self.win_h}+{start_x}+{start_y}")
+
+        self.canvas = tk.Canvas(
+            self.pet_win,
+            width=self.win_w,
+            height=self.win_h,
+            bg=self.trans_key,
+            highlightthickness=0,
+            bd=0,
         )
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(190, 175)
+        self.canvas.pack(fill="both", expand=True)
 
-        screen = QApplication.primaryScreen().availableGeometry()
-        start_x = screen.left() + max(40, screen.width() // 2 - self.width() // 2)
-        start_y = screen.bottom() - self.height() + 6
-        self.move(start_x, start_y)
+        self.canvas.bind("<ButtonPress-1>", self.on_press)
+        self.canvas.bind("<B1-Motion>", self.on_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.on_release)
 
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.update_loop)
-        self.timer.start(45)
+        self.root.protocol("WM_DELETE_WINDOW", self.quit_app)
+        self.loop()
 
-        self.setup_tray()
+    def build_control_panel(self):
+        frame = ttk.Frame(self.root, padding=10)
+        frame.pack(fill="both", expand=True)
 
-    def setup_tray(self):
-        self.tray_icon = QSystemTrayIcon(self)
-        pixmap = QPixmap(32, 32)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(pixmap)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(QColor(235, 65, 65))
-        painter.drawPie(2, 2, 28, 28, 0, 180 * 16)
-        painter.setBrush(QColor(255, 255, 255))
-        painter.drawPie(2, 2, 28, 28, 180 * 16, 180 * 16)
-        painter.setPen(QPen(QColor(35, 35, 35), 2))
-        painter.drawLine(2, 16, 30, 16)
-        painter.setBrush(QColor(255, 255, 255))
-        painter.drawEllipse(11, 11, 10, 10)
-        painter.end()
+        top_row = ttk.Frame(frame)
+        top_row.pack(fill="x", pady=(0, 8))
 
-        self.tray_icon.setIcon(QIcon(pixmap))
-        self.tray_icon.setToolTip("Evoli & Entwicklungen Desktop-Pet")
-        self.tray_icon.setContextMenu(self.create_menu())
-        self.tray_icon.show()
+        ttk.Label(top_row, text="Pokémon:").pack(side="left", padx=(0, 6))
+        combo = ttk.Combobox(
+            top_row,
+            textvariable=self.current_name,
+            values=list(EEVEE_LINEUP.keys()),
+            state="readonly",
+            width=16,
+        )
+        combo.pack(side="left")
+        combo.bind("<<ComboboxSelected>>", lambda e: self.trigger_happy())
 
-    def create_menu(self):
-        menu = QMenu()
+        btn_row = ttk.Frame(frame)
+        btn_row.pack(fill="x")
 
-        evo_menu = menu.addMenu("Pokémon wählen (Evoli & Evolutions)")
-        for name in EEVEE_LINEUP.keys():
-            act = QAction(name, self)
-            act.setCheckable(True)
-            act.setChecked(name == self.current_name)
-            act.triggered.connect(lambda checked, n=name: self.set_pokemon(n))
-            evo_menu.addAction(act)
+        ttk.Button(btn_row, text="Glücklich ♥", command=self.trigger_happy).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="Schlafen / Wach", command=self.toggle_sleep).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="Beenden", command=self.quit_app).pack(side="right")
 
-        menu.addSeparator()
-
-        act_happy = QAction("Klicken / Streicheln (Glücklich)", self)
-        act_happy.triggered.connect(self.make_happy)
-        menu.addAction(act_happy)
-
-        act_sleep = QAction("Schlafen / Aufwecken", self)
-        act_sleep.triggered.connect(self.toggle_sleep)
-        menu.addAction(act_sleep)
-
-        menu.addSeparator()
-
-        act_quit = QAction("Beenden", self)
-        act_quit.triggered.connect(QApplication.instance().quit)
-        menu.addAction(act_quit)
-
-        return menu
-
-    def set_pokemon(self, name):
-        self.current_name = name
-        self.make_happy()
-        self.tray_icon.setContextMenu(self.create_menu())
-
-    def make_happy(self):
+    def trigger_happy(self):
         self.state = "happy"
         self.happy_ticks = 45
         self.walk_ticks = 0
-        for _ in range(5):
+        for _ in range(6):
             self.particles.append({
                 "kind": "heart",
-                "x": random.randint(60, 130),
-                "y": random.randint(45, 80),
-                "life": 32,
+                "x": random.randint(70, 145),
+                "y": random.randint(55, 95),
+                "life": 35,
             })
 
     def toggle_sleep(self):
@@ -220,15 +201,43 @@ class EeveelutionPet(QWidget):
         else:
             self.state = "sleep"
 
-    def update_loop(self):
-        self.anim_frame += 1
+    def quit_app(self):
+        self.root.destroy()
+
+    def on_press(self, event):
+        self.press_x = event.x_root
+        self.press_y = event.y_root
+        self.drag_start_x = event.x_root - self.pet_win.winfo_x()
+        self.drag_start_y = event.y_root - self.pet_win.winfo_y()
+        self.state = "drag"
+
+    def on_drag(self, event):
+        if self.state == "drag":
+            nx = event.x_root - self.drag_start_x
+            ny = event.y_root - self.drag_start_y
+            self.pet_win.geometry(f"+{nx}+{ny}")
+
+    def on_release(self, event):
+        moved = math.hypot(event.x_root - self.press_x, event.y_root - self.press_y)
+        if moved < 6:
+            self.trigger_happy()
+        else:
+            self.state = "walk"
+
+    def loop(self):
+        self.frame += 1
 
         for p in self.particles[:]:
-            p["y"] -= 1.4
-            p["x"] += math.sin(self.anim_frame * 0.35 + p["life"]) * 0.8
+            p["y"] -= 1.5
+            p["x"] += math.sin(self.frame * 0.35 + p["life"]) * 1.1
             p["life"] -= 1
             if p["life"] <= 0:
                 self.particles.remove(p)
+
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        cur_x = self.pet_win.winfo_x()
+        cur_y = self.pet_win.winfo_y()
 
         if self.state == "happy":
             self.happy_ticks -= 1
@@ -237,288 +246,310 @@ class EeveelutionPet(QWidget):
 
         elif self.state == "walk":
             self.walk_ticks += 1
-            if self.walk_ticks > 360 and random.random() < 0.015:
+            if self.walk_ticks > 380 and random.random() < 0.015:
                 self.state = "sleep"
                 self.walk_ticks = 0
-                self.update()
-                return
+            else:
+                if random.random() < 0.012:
+                    self.direction *= -1
 
-            if random.random() < 0.012:
-                self.direction *= -1
+                speed = 4 if self.current_name.get() == "Blitza" else 3
+                nx = cur_x + speed * self.direction
+                if nx <= 0:
+                    nx = 0
+                    self.direction = 1
+                elif nx + self.win_w >= screen_w:
+                    nx = screen_w - self.win_w
+                    self.direction = -1
 
-            virtual_geo = QApplication.primaryScreen().virtualGeometry()
-            screen = QApplication.primaryScreen().availableGeometry()
+                ground_y = screen_h - self.win_h - 55
+                ny = cur_y
+                if ny < ground_y:
+                    ny = min(ground_y, ny + 12)
+                elif ny > ground_y:
+                    ny = ground_y
 
-            step_x = 3 if self.current_name != "Blitza" else 4
-            new_x = self.x() + (step_x * self.direction)
-
-            if new_x <= virtual_geo.left():
-                new_x = virtual_geo.left()
-                self.direction = 1
-            elif new_x + self.width() >= virtual_geo.right():
-                new_x = virtual_geo.right() - self.width()
-                self.direction = -1
-
-            ground_y = screen.bottom() - self.height() + 6
-            new_y = self.y()
-            if new_y < ground_y:
-                new_y = min(ground_y, new_y + 10)
-            elif new_y > ground_y:
-                new_y = ground_y
-
-            self.move(new_x, new_y)
+                self.pet_win.geometry(f"+{nx}+{ny}")
 
         elif self.state == "sleep":
-            if self.anim_frame % 26 == 0:
+            if self.frame % 28 == 0:
                 self.particles.append({
                     "kind": "zzz",
-                    "x": 118,
-                    "y": 65,
-                    "life": 38,
+                    "x": 128,
+                    "y": 72,
+                    "life": 40,
                 })
             if random.random() < 0.003:
                 self.state = "walk"
                 self.walk_ticks = 0
 
-        self.update()
+        self.draw_pet()
+        self.root.after(45, self.loop)
 
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.press_pos = event.globalPosition().toPoint()
-            self.drag_offset = self.press_pos - self.frameGeometry().topLeft()
-            self.state = "drag"
-        elif event.button() == Qt.MouseButton.RightButton:
-            self.create_menu().exec(event.globalPosition().toPoint())
+    def tx(self, cx, lx):
+        return cx + lx * self.direction
 
-    def mouseMoveEvent(self, event):
-        if (event.buttons() & Qt.MouseButton.LeftButton) and self.state == "drag":
-            self.move(event.globalPosition().toPoint() - self.drag_offset)
+    def ty(self, cy, ly):
+        return cy + ly
 
-    def mouseReleaseEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            moved = (event.globalPosition().toPoint() - self.press_pos).manhattanLength()
-            if moved < 6:
-                self.make_happy()
-            else:
-                self.state = "walk"
+    def draw_pet(self):
+        self.canvas.delete("all")
+        name = self.current_name.get()
+        spec = EEVEE_LINEUP[name]
 
-    def draw_leg(self, painter, x, y, swing, col, outline):
-        painter.save()
-        painter.translate(x, y)
-        painter.rotate(swing)
-        painter.setPen(outline)
-        painter.setBrush(col)
-        painter.drawRoundedRect(-5, 0, 10, 18, 5, 5)
-        painter.restore()
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        spec = EEVEE_LINEUP[self.current_name]
-        body_col = spec["body"]
-        dark_col = spec["dark"]
-        ruff_col = spec["ruff"]
-        acc_col = spec["accent"]
-
-        hop_y = 0
+        hop = 0
         sleep_drop = 0
         if self.state == "walk":
-            hop_y = -abs(math.sin(self.anim_frame * 0.45)) * 5.0
+            hop = -abs(math.sin(self.frame * 0.45)) * 5
         elif self.state == "happy":
-            hop_y = -abs(math.sin(self.anim_frame * 0.65)) * 16.0
+            hop = -abs(math.sin(self.frame * 0.7)) * 16
         elif self.state == "sleep":
-            sleep_drop = 10 + int(math.sin(self.anim_frame * 0.12) * 2)
+            sleep_drop = 10 + int(math.sin(self.frame * 0.12) * 2)
 
-        # Namens-Badge oben links
-        badge_rect = QRectF(10, 8, 128, 22)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(24, 24, 30, 195))
-        painter.drawRoundedRect(badge_rect, 10, 10)
-        painter.setPen(QColor(255, 255, 255))
-        painter.setFont(QFont("Segoe UI", 9, QFont.Weight.Bold))
-        painter.drawText(badge_rect, Qt.AlignmentFlag.AlignCenter, self.current_name)
+        # Namensschild
+        self.canvas.create_rectangle(14, 10, 145, 34, fill="#1E2028", outline="#44485A", width=1)
+        self.canvas.create_text(79, 22, text=name, fill="#FFFFFF", font=("Segoe UI", 10, "bold"))
 
-        # Schatten auf dem Boden
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(0, 0, 0, 55))
-        painter.drawEllipse(QRectF(56, 148, 86, 14))
+        # Bodenschatten
+        self.canvas.create_oval(62, 154, 152, 170, fill="#2A2D36", outline="")
 
-        # Figur zentriert zeichnen
-        cx, cy = 98, 118 + int(hop_y) + sleep_drop
-        painter.save()
-        painter.translate(cx, cy)
-        if self.direction == -1:
-            painter.scale(-1, 1)
+        cx = 108
+        cy = 124 + int(hop) + sleep_drop
+        outline = "#22252A"
 
-        outline = QPen(QColor(32, 32, 36), 2.6)
-        painter.setPen(outline)
-
-        # 4 Beine mit Geh-Phasenversatz
-        phase = self.anim_frame * 0.45 if self.state == "walk" else 0.0
+        # Bein-Schwung
+        phase = self.frame * 0.45 if self.state == "walk" else 0.0
         if self.state == "sleep":
-            fl_swing, fr_swing, bl_swing, br_swing = 65, 65, -65, -65
+            leg_angles = [18, 18, -18, -18]
         elif self.state == "happy":
-            fl_swing = math.sin(self.anim_frame * 0.7) * 28
-            fr_swing = -fl_swing
-            bl_swing = -fl_swing
-            br_swing = fl_swing
+            s = math.sin(self.frame * 0.7) * 14
+            leg_angles = [s, -s, -s, s]
         else:
-            fl_swing = math.sin(phase) * 26
-            fr_swing = math.sin(phase + math.pi) * 26
-            bl_swing = math.sin(phase + math.pi) * 24
-            br_swing = math.sin(phase) * 24
+            leg_angles = [
+                math.sin(phase) * 12,
+                math.sin(phase + math.pi) * 12,
+                math.sin(phase + math.pi) * 11,
+                math.sin(phase) * 11,
+            ]
+
+        def draw_leg(lx, ly, swing, col):
+            x1 = self.tx(cx, lx)
+            y1 = self.ty(cy, ly)
+            x2 = self.tx(cx, lx + swing * 0.4)
+            y2 = self.ty(cy, ly + 20)
+            self.canvas.create_line(x1, y1, x2, y2, fill=outline, width=12, capstyle="round")
+            self.canvas.create_line(x1, y1, x2, y2, fill=col, width=7, capstyle="round")
 
         # Hinterbeine
-        self.draw_leg(painter, -18, 6, bl_swing, dark_col, outline)
-        self.draw_leg(painter, -12, 7, br_swing, body_col, outline)
+        draw_leg(-18, 6, leg_angles[2], spec["dark"])
+        draw_leg(-12, 7, leg_angles[3], spec["body"])
 
-        # Schweif je nach Evolution
-        t_style = spec["tail_style"]
-        painter.setPen(outline)
-        if t_style == "bushy":
-            painter.setBrush(body_col)
-            painter.drawEllipse(-46, -24, 30, 22)
-            painter.setBrush(ruff_col)
-            painter.drawEllipse(-49, -27, 14, 13)
-        elif t_style == "fin":
-            painter.setBrush(acc_col)
-            poly = [QPoint(-22, -4), QPoint(-52, -20), QPoint(-46, 2), QPoint(-54, 14), QPoint(-22, 4)]
-            painter.drawPolygon(poly)
-        elif t_style == "spiky":
-            painter.setBrush(body_col)
-            poly = [QPoint(-22, -2), QPoint(-48, -16), QPoint(-40, -4), QPoint(-52, 4), QPoint(-22, 5)]
-            painter.drawPolygon(poly)
-        elif t_style == "flame":
-            painter.setBrush(body_col)
-            painter.drawEllipse(-42, -16, 24, 16)
-            painter.setBrush(acc_col)
-            painter.drawEllipse(-52, -22, 16, 18)
-            painter.setBrush(QColor(255, 110, 30))
-            painter.drawEllipse(-49, -18, 9, 10)
-        elif t_style == "fork":
-            painter.setBrush(body_col)
-            painter.drawLine(QPen(QColor(32, 32, 36), 6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap), QPoint(-20, -2), QPoint(-44, -14))
-            painter.drawLine(QPen(QColor(32, 32, 36), 6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap), QPoint(-20, 2), QPoint(-44, 12))
-            painter.drawLine(QPen(body_col, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap), QPoint(-20, -2), QPoint(-44, -14))
-            painter.drawLine(QPen(body_col, 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap), QPoint(-20, 2), QPoint(-44, 12))
-        elif t_style == "ring":
-            painter.setBrush(body_col)
-            painter.drawEllipse(-44, -18, 26, 18)
-            painter.setPen(QPen(acc_col, 3))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawEllipse(-37, -14, 12, 10)
-        elif t_style == "leaf":
-            painter.setBrush(acc_col)
-            painter.drawEllipse(-48, -18, 28, 16)
-        elif t_style == "blade":
-            painter.setBrush(acc_col)
-            poly = [QPoint(-22, -2), QPoint(-50, -14), QPoint(-44, 0), QPoint(-50, 12), QPoint(-22, 4)]
-            painter.drawPolygon(poly)
-        elif t_style == "ribbon":
-            painter.setPen(QPen(acc_col, 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            painter.drawLine(QPoint(-20, -2), QPoint(-44, -12))
-            painter.drawLine(QPoint(-20, 4), QPoint(-42, 14))
-            painter.setBrush(acc_col)
-            painter.setPen(outline)
-            painter.drawEllipse(-48, -16, 8, 8)
-            painter.drawEllipse(-46, 10, 8, 8)
+        # Schweif
+        t = spec["tail"]
+        if t == "bushy":
+            self.canvas.create_oval(
+                self.tx(cx, -50), self.ty(cy, -26),
+                self.tx(cx, -20), self.ty(cy, -4),
+                fill=spec["body"], outline=outline, width=2.5
+            )
+            self.canvas.create_oval(
+                self.tx(cx, -52), self.ty(cy, -28),
+                self.tx(cx, -36), self.ty(cy, -14),
+                fill=spec["ruff"], outline=outline, width=2
+            )
+        elif t == "fin":
+            pts = [
+                self.tx(cx, -22), self.ty(cy, -4),
+                self.tx(cx, -56), self.ty(cy, -22),
+                self.tx(cx, -48), self.ty(cy, 2),
+                self.tx(cx, -56), self.ty(cy, 16),
+                self.tx(cx, -22), self.ty(cy, 5),
+            ]
+            self.canvas.create_polygon(pts, fill=spec["accent"], outline=outline, width=2.5)
+        elif t == "spiky":
+            pts = [
+                self.tx(cx, -22), self.ty(cy, -2),
+                self.tx(cx, -50), self.ty(cy, -18),
+                self.tx(cx, -40), self.ty(cy, -3),
+                self.tx(cx, -54), self.ty(cy, 6),
+                self.tx(cx, -22), self.ty(cy, 5),
+            ]
+            self.canvas.create_polygon(pts, fill=spec["body"], outline=outline, width=2.5)
+        elif t == "flame":
+            self.canvas.create_oval(
+                self.tx(cx, -44), self.ty(cy, -16),
+                self.tx(cx, -20), self.ty(cy, 2),
+                fill=spec["body"], outline=outline, width=2.5
+            )
+            self.canvas.create_oval(
+                self.tx(cx, -56), self.ty(cy, -24),
+                self.tx(cx, -38), self.ty(cy, -4),
+                fill=spec["accent"], outline=outline, width=2
+            )
+        elif t == "fork":
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, -2),
+                self.tx(cx, -46), self.ty(cy, -16),
+                fill=outline, width=7, capstyle="round"
+            )
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, 2),
+                self.tx(cx, -46), self.ty(cy, 14),
+                fill=outline, width=7, capstyle="round"
+            )
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, -2),
+                self.tx(cx, -46), self.ty(cy, -16),
+                fill=spec["body"], width=3, capstyle="round"
+            )
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, 2),
+                self.tx(cx, -46), self.ty(cy, 14),
+                fill=spec["body"], width=3, capstyle="round"
+            )
+        elif t == "ring":
+            self.canvas.create_oval(
+                self.tx(cx, -46), self.ty(cy, -18),
+                self.tx(cx, -20), self.ty(cy, 0),
+                fill=spec["body"], outline=outline, width=2.5
+            )
+            self.canvas.create_oval(
+                self.tx(cx, -39), self.ty(cy, -14),
+                self.tx(cx, -27), self.ty(cy, -4),
+                fill="", outline=spec["accent"], width=2.5
+            )
+        elif t == "leaf":
+            self.canvas.create_oval(
+                self.tx(cx, -50), self.ty(cy, -18),
+                self.tx(cx, -20), self.ty(cy, -2),
+                fill=spec["accent"], outline=outline, width=2.5
+            )
+        elif t == "blade":
+            pts = [
+                self.tx(cx, -22), self.ty(cy, -2),
+                self.tx(cx, -52), self.ty(cy, -15),
+                self.tx(cx, -44), self.ty(cy, 0),
+                self.tx(cx, -52), self.ty(cy, 14),
+                self.tx(cx, -22), self.ty(cy, 4),
+            ]
+            self.canvas.create_polygon(pts, fill=spec["accent"], outline=outline, width=2.5)
+        elif t == "ribbon":
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, -2),
+                self.tx(cx, -46), self.ty(cy, -14),
+                fill=spec["accent"], width=4, capstyle="round"
+            )
+            self.canvas.create_line(
+                self.tx(cx, -20), self.ty(cy, 4),
+                self.tx(cx, -44), self.ty(cy, 14),
+                fill=spec["accent"], width=4, capstyle="round"
+            )
 
         # Rumpf
-        painter.setPen(outline)
-        painter.setBrush(body_col)
-        painter.drawRoundedRect(-26, -12, 46, 24, 12, 12)
+        self.canvas.create_oval(
+            self.tx(cx, -26), self.ty(cy, -12),
+            self.tx(cx, 20), self.ty(cy, 12),
+            fill=spec["body"], outline=outline, width=2.5
+        )
 
         # Vorderbeine
-        self.draw_leg(painter, 8, 6, fl_swing, dark_col, outline)
-        self.draw_leg(painter, 14, 7, fr_swing, body_col, outline)
+        draw_leg(8, 6, leg_angles[0], spec["dark"])
+        draw_leg(14, 7, leg_angles[1], spec["body"])
 
-        # Halskragen / Fellkrause
-        painter.setBrush(ruff_col)
-        painter.drawEllipse(2, -16, 22, 22)
+        # Halskrause
+        self.canvas.create_oval(
+            self.tx(cx, 2), self.ty(cy, -16),
+            self.tx(cx, 24), self.ty(cy, 6),
+            fill=spec["ruff"], outline=outline, width=2.2
+        )
 
         # Kopf
-        painter.setBrush(body_col)
-        painter.drawEllipse(4, -36, 32, 28)
+        self.canvas.create_oval(
+            self.tx(cx, 4), self.ty(cy, -36),
+            self.tx(cx, 36), self.ty(cy, -8),
+            fill=spec["body"], outline=outline, width=2.5
+        )
 
-        # Stirn-Juwel (Psiana / Flamara / Nachtara)
-        if spec["head_gem"] is not None:
-            painter.setBrush(spec["head_gem"])
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawEllipse(22, -33, 6, 6)
-            painter.setPen(outline)
+        # Ohren
+        ear_h = {
+            "eevee": -56,
+            "fin": -52,
+            "spiky": -58,
+            "cat_tuft": -54,
+            "leaf": -50,
+            "long_wing": -58,
+        }.get(spec["ear"], -56)
 
-        # Ohren je nach Evolution
-        e_style = spec["ear_style"]
-        painter.setPen(outline)
-        if e_style == "eevee":
-            painter.setBrush(body_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(6, -56), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(28, -56), QPoint(34, -34)])
-            painter.setBrush(dark_col)
-            painter.drawPolygon([QPoint(10, -42), QPoint(6, -56), QPoint(15, -45)])
-            painter.drawPolygon([QPoint(26, -42), QPoint(28, -56), QPoint(32, -44)])
-        elif e_style == "fin":
-            painter.setBrush(acc_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(2, -52), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(34, -52), QPoint(34, -34)])
-        elif e_style == "spiky":
-            painter.setBrush(body_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(4, -58), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(36, -58), QPoint(34, -34)])
-        elif e_style == "cat_tuft":
-            painter.setBrush(body_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(4, -54), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(36, -54), QPoint(34, -34)])
-        elif e_style == "leaf":
-            painter.setBrush(acc_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(0, -50), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(40, -48), QPoint(34, -34)])
-        elif e_style == "long_wing":
-            painter.setBrush(acc_col)
-            painter.drawPolygon([QPoint(12, -32), QPoint(-4, -58), QPoint(22, -35)])
-            painter.drawPolygon([QPoint(24, -32), QPoint(42, -58), QPoint(34, -34)])
+        ear_col = spec["accent"] if spec["ear"] in ("fin", "leaf", "long_wing") else spec["body"]
 
-        # Gesicht (Schlafen / Glücklich / Normal)
+        pts_ear1 = [
+            self.tx(cx, 12), self.ty(cy, -32),
+            self.tx(cx, 5), self.ty(cy, ear_h),
+            self.tx(cx, 22), self.ty(cy, -35),
+        ]
+        pts_ear2 = [
+            self.tx(cx, 24), self.ty(cy, -32),
+            self.tx(cx, 32), self.ty(cy, ear_h),
+            self.tx(cx, 35), self.ty(cy, -34),
+        ]
+        self.canvas.create_polygon(pts_ear1, fill=ear_col, outline=outline, width=2.3)
+        self.canvas.create_polygon(pts_ear2, fill=ear_col, outline=outline, width=2.3)
+
+        # Stirn-Juwel
+        if spec["gem"]:
+            self.canvas.create_oval(
+                self.tx(cx, 21), self.ty(cy, -33),
+                self.tx(cx, 27), self.ty(cy, -27),
+                fill=spec["gem"], outline=outline, width=1.5
+            )
+
+        # Gesichtszustand
         if self.state == "sleep":
-            painter.setPen(QPen(QColor(30, 30, 35), 2.2))
-            painter.drawArc(22, -24, 10, 6, 180 * 16, 180 * 16)
+            self.canvas.create_arc(
+                self.tx(cx, 21), self.ty(cy, -25),
+                self.tx(cx, 31), self.ty(cy, -19),
+                start=180, extent=180, style="arc", outline="#202228", width=2.4
+            )
         elif self.state == "happy":
-            painter.setPen(QPen(QColor(30, 30, 35), 2.4))
-            painter.drawArc(21, -26, 11, 8, 0, 180 * 16)
-            painter.setBrush(QColor(235, 85, 105))
-            painter.drawChord(23, -17, 8, 7, 180 * 16, 180 * 16)
+            self.canvas.create_arc(
+                self.tx(cx, 21), self.ty(cy, -26),
+                self.tx(cx, 31), self.ty(cy, -18),
+                start=0, extent=180, style="arc", outline="#202228", width=2.5
+            )
+            self.canvas.create_arc(
+                self.tx(cx, 23), self.ty(cy, -19),
+                self.tx(cx, 31), self.ty(cy, -12),
+                start=180, extent=180, fill="#EB5569", outline="#202228", width=1.8
+            )
         else:
-            eye_col = QColor(155, 65, 125) if self.current_name == "Psiana" else QColor(210, 55, 65) if self.current_name == "Nachtara" else QColor(28, 28, 34)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(eye_col)
-            painter.drawEllipse(24, -26, 6, 8)
-            painter.setBrush(QColor(255, 255, 255))
-            painter.drawEllipse(26, -25, 2.5, 2.5)
+            eye_fill = "#9B417D" if name == "Psiana" else "#D23741" if name == "Nachtara" else "#1D2026"
+            self.canvas.create_oval(
+                self.tx(cx, 23), self.ty(cy, -26),
+                self.tx(cx, 29), self.ty(cy, -18),
+                fill=eye_fill, outline=""
+            )
+            self.canvas.create_oval(
+                self.tx(cx, 25), self.ty(cy, -25),
+                self.tx(cx, 27), self.ty(cy, -22),
+                fill="#FFFFFF", outline=""
+            )
 
-        if spec["cheek"] is not None:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(spec["cheek"])
-            painter.drawEllipse(16, -18, 6, 5)
-
-        painter.restore()
+        if spec["cheek"]:
+            self.canvas.create_oval(
+                self.tx(cx, 15), self.ty(cy, -18),
+                self.tx(cx, 21), self.ty(cy, -13),
+                fill=spec["cheek"], outline=""
+            )
 
         # Partikel (Herzen & Zzz)
         for p in self.particles:
-            alpha = max(0, min(255, p["life"] * 8))
             if p["kind"] == "heart":
-                painter.setPen(QColor(235, 45, 90, alpha))
-                painter.setFont(QFont("Segoe UI Emoji", 13))
-                painter.drawText(int(p["x"]), int(p["y"]), "❤️")
+                self.canvas.create_text(p["x"], p["y"], text="♥", fill="#E83E6A", font=("Segoe UI", 16, "bold"))
             elif p["kind"] == "zzz":
-                painter.setPen(QColor(75, 125, 235, alpha))
-                painter.setFont(QFont("Segoe UI", 11, QFont.Weight.Bold))
-                painter.drawText(int(p["x"]), int(p["y"]), "Zzz")
+                self.canvas.create_text(p["x"], p["y"], text="Zzz", fill="#4B7DEB", font=("Segoe UI", 12, "bold"))
 
 
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
-    app.setQuitOnLastWindowClosed(False)
-    pet = EeveelutionPet()
-    pet.show()
-    sys.exit(app.exec())
+    root = tk.Tk()
+    app = DesktopEeveeApp(root)
+    root.mainloop()

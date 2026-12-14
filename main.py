@@ -1,135 +1,37 @@
+import math
+import os
 import random
 import tkinter as tk
 from tkinter import ttk
+from urllib.error import URLError
+from urllib.request import urlopen
 
-# Legende für 24x24 Pixel-Sprites:
-# '.' = transparent
-# 'O' = dunkle Outline
-# 'B' = Hauptfarbe (Körper/Kopf)
-# 'D' = Schatten / dunkler Akzent
-# 'R' = Kragen / heller Akzent
-# 'A' = Spezial-Akzent (Flosse, Blatt, Eis, Band, Juwel, Ring)
-# 'C' = Bäckchen (Feelinara)
-# 'E' = Auge
-
-BASE_24X24 = [
-    "........................",
-    "........................",
-    "......OO........OO......",
-    ".....OBDO......ODBO.....",
-    ".....OBBO......OBBO.....",
-    ".....OBBO......OBBO.....",
-    "......OBBO....OBBO......",
-    ".......OBBBBBBBBO.......",
-    "......OBBBBBBBBAO.......",
-    ".....OBBBBEBBBEBBBO.....",
-    ".....OBBBBBBBBBBBBO.....",
-    ".....OBBCOBBBBOCBBO.....",
-    "......OBBBBBBBBBBO......",
-    "....OOORRRRRRRRRRO......",
-    "...OBBORRRRRRRRRRO......",
-    "..OBBBORBBBBBBBBO.......",
-    ".OBBBBOOBBBBBBBBO.......",
-    ".OBBBBOOBBBBBBBBO.......",
-    "..OOOO.OBBBBBBBBO.......",
-    ".......OBBO..OBBO.......",
-    ".......OBBO..OBBO.......",
-    ".......OBDO..OBDO.......",
-    ".......OOOO..OOOO.......",
-    "........................",
-]
-
-PALETTES = {
-    "Evoli": {
-        "O": "#20222A",
-        "B": "#C48E52",
-        "D": "#7A4E26",
-        "R": "#F6E8C6",
-        "A": "#C48E52",
-        "C": "#C48E52",
-        "E": "#1A1C22",
-    },
-    "Aquana": {
-        "O": "#182838",
-        "B": "#4EBAE2",
-        "D": "#247AB2",
-        "R": "#EEF8FF",
-        "A": "#91E0F8",
-        "C": "#4EBAE2",
-        "E": "#182838",
-    },
-    "Blitza": {
-        "O": "#242214",
-        "B": "#F5D634",
-        "D": "#C4A218",
-        "R": "#FFF8AF",
-        "A": "#F5D634",
-        "C": "#F5D634",
-        "E": "#1A1812",
-    },
-    "Flamara": {
-        "O": "#261812",
-        "B": "#F4762A",
-        "D": "#BA4418",
-        "R": "#FFDA5C",
-        "A": "#FFC430",
-        "C": "#F4762A",
-        "E": "#221610",
-    },
-    "Psiana": {
-        "O": "#241830",
-        "B": "#C498E0",
-        "D": "#8E62B2",
-        "R": "#C498E0",
-        "A": "#E84E80",
-        "C": "#C498E0",
-        "E": "#9B3172",
-    },
-    "Nachtara": {
-        "O": "#12141C",
-        "B": "#343844",
-        "D": "#1C1E26",
-        "R": "#343844",
-        "A": "#F8D644",
-        "C": "#343844",
-        "E": "#D92B3A",
-    },
-    "Folipurba": {
-        "O": "#1B2914",
-        "B": "#B2D65C",
-        "D": "#5C9A38",
-        "R": "#B2D65C",
-        "A": "#48882C",
-        "C": "#B2D65C",
-        "E": "#283818",
-    },
-    "Glaziola": {
-        "O": "#182B3A",
-        "B": "#8AD6EC",
-        "D": "#3A8ABA",
-        "R": "#E8F8FF",
-        "A": "#4494CC",
-        "C": "#8AD6EC",
-        "E": "#1E3A54",
-    },
-    "Feelinara": {
-        "O": "#2C1822",
-        "B": "#F8D8E0",
-        "D": "#D68AA2",
-        "R": "#F8D8E0",
-        "A": "#EE5C92",
-        "C": "#F591AF",
-        "E": "#3A68B8",
-    },
+EEVEE_DEX = {
+    "Evoli": 133,
+    "Aquana": 134,
+    "Blitza": 135,
+    "Flamara": 136,
+    "Psiana": 196,
+    "Nachtara": 197,
+    "Folipurba": 470,
+    "Glaziola": 471,
+    "Feelinara": 700,
 }
 
+SPRITE_URL_TEMPLATE = (
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{dex_id}.png"
+)
 
-class PixelEeveeDesktopApp:
+
+class OriginalPixelEeveeApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("Pixel Evoli Steuerung")
-        self.root.geometry("315x110+40+40")
+        self.root.title("Original Pixel Evoli")
+        self.root.geometry("320x110+40+40")
         self.root.attributes("-topmost", True)
+
+        self.cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sprite_cache")
+        os.makedirs(self.cache_dir, exist_ok=True)
 
         self.current_name = tk.StringVar(value="Evoli")
         self.state = "walk"  # "walk", "sleep", "happy"
@@ -139,10 +41,16 @@ class PixelEeveeDesktopApp:
         self.happy_ticks = 0
         self.particles = []
 
-        self.pixel_size = 5
-        self.sprite_px = 24 * self.pixel_size
-        self.win_w = self.sprite_px + 40
-        self.win_h = self.sprite_px + 45
+        # Sprite-Cache: name -> {"right": PhotoImage, "left": PhotoImage}
+        self.sprite_cache = {}
+        self.scale_factor = 2
+
+        self.win_w = 240
+        self.win_h = 230
+        screen_w = self.root.winfo_screenwidth()
+        screen_h = self.root.winfo_screenheight()
+        self.bottom_y = max(10, screen_h - self.win_h - 48)
+        start_x = max(10, (screen_w - self.win_w) // 2)
 
         self.build_controls()
 
@@ -157,10 +65,6 @@ class PixelEeveeDesktopApp:
         except tk.TclError:
             pass
 
-        screen_w = self.root.winfo_screenwidth()
-        screen_h = self.root.winfo_screenheight()
-        self.bottom_y = max(10, screen_h - self.win_h - 48)
-        start_x = max(10, (screen_w - self.win_w) // 2)
         self.pet_win.geometry(f"{self.win_w}x{self.win_h}+{start_x}+{self.bottom_y}")
 
         self.canvas = tk.Canvas(
@@ -173,6 +77,9 @@ class PixelEeveeDesktopApp:
         )
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Button-1>", self.on_click)
+
+        # Aktuelles Pokémon laden
+        self.load_pokemon_sprite(self.current_name.get())
 
         self.root.protocol("WM_DELETE_WINDOW", self.quit_app)
         self.loop()
@@ -188,12 +95,12 @@ class PixelEeveeDesktopApp:
         combo = ttk.Combobox(
             row1,
             textvariable=self.current_name,
-            values=list(PALETTES.keys()),
+            values=list(EEVEE_DEX.keys()),
             state="readonly",
             width=16,
         )
         combo.pack(side="left")
-        combo.bind("<<ComboboxSelected>>", lambda e: self.trigger_happy())
+        combo.bind("<<ComboboxSelected>>", self.on_pokemon_change)
 
         row2 = ttk.Frame(box)
         row2.pack(fill="x")
@@ -202,16 +109,70 @@ class PixelEeveeDesktopApp:
         ttk.Button(row2, text="Schlafen / Wach", command=self.toggle_sleep).pack(side="left", padx=(0, 6))
         ttk.Button(row2, text="Beenden", command=self.quit_app).pack(side="right")
 
+    def on_pokemon_change(self, event=None):
+        self.load_pokemon_sprite(self.current_name.get())
+        self.trigger_happy()
+
+    def load_pokemon_sprite(self, name: str):
+        if name in self.sprite_cache:
+            return
+
+        dex_id = EEVEE_DEX[name]
+        local_path = os.path.join(self.cache_dir, f"{dex_id}.png")
+
+        if not os.path.exists(local_path):
+            url = SPRITE_URL_TEMPLATE.format(dex_id=dex_id)
+            try:
+                with urlopen(url, timeout=8) as resp:
+                    data = resp.read()
+                with open(local_path, "wb") as f:
+                    f.write(data)
+            except (URLError, OSError):
+                img_right = tk.PhotoImage(width=96 * self.scale_factor, height=96 * self.scale_factor)
+                self.sprite_cache[name] = {"right": img_right, "left": img_right}
+                return
+
+        try:
+            raw_img = tk.PhotoImage(file=local_path)
+            zoomed_right = raw_img.zoom(self.scale_factor, self.scale_factor)
+            zoomed_left = self.flip_horizontal(zoomed_right)
+            self.sprite_cache[name] = {"right": zoomed_right, "left": zoomed_left}
+        except tk.TclError:
+            fallback = tk.PhotoImage(width=192, height=192)
+            self.sprite_cache[name] = {"right": fallback, "left": fallback}
+
+    @staticmethod
+    def flip_horizontal(img: tk.PhotoImage) -> tk.PhotoImage:
+        w = img.width()
+        h = img.height()
+        flipped = tk.PhotoImage(width=w, height=h)
+        for y in range(h):
+            row_colors = []
+            for x in range(w - 1, -1, -1):
+                rgba = img.get(x, y)
+                if isinstance(rgba, tuple):
+                    r, g, b = rgba[:3]
+                    row_colors.append(f"#{r:02x}{g:02x}{b:02x}")
+                else:
+                    parts = str(rgba).split()
+                    if len(parts) >= 3:
+                        r, g, b = int(parts[0]), int(parts[1]), int(parts[2])
+                        row_colors.append(f"#{r:02x}{g:02x}{b:02x}")
+                    else:
+                        row_colors.append("")
+            flipped.put("{" + " ".join(row_colors) + "}", to=(0, y))
+        return flipped
+
     def trigger_happy(self):
         self.state = "happy"
-        self.happy_ticks = 36
+        self.happy_ticks = 38
         self.walk_ticks = 0
         for _ in range(5):
             self.particles.append({
                 "kind": "heart",
-                "x": random.randint(45, 120),
-                "y": random.randint(25, 65),
-                "life": 28,
+                "x": random.randint(65, 165),
+                "y": random.randint(45, 95),
+                "life": 30,
             })
 
     def toggle_sleep(self):
@@ -262,146 +223,63 @@ class PixelEeveeDesktopApp:
                     nx = screen_w - self.win_w
                     self.direction = -1
 
-                # Stets fest am unteren Bildschirmrand halten
                 self.pet_win.geometry(f"+{nx}+{self.bottom_y}")
 
         elif self.state == "sleep":
             if self.frame % 26 == 0:
                 self.particles.append({
                     "kind": "zzz",
-                    "x": 115,
-                    "y": 42,
-                    "life": 32,
+                    "x": 155,
+                    "y": 65,
+                    "life": 34,
                 })
             if random.random() < 0.003:
                 self.state = "walk"
                 self.walk_ticks = 0
             self.pet_win.geometry(f"+{cur_x}+{self.bottom_y}")
 
-        self.draw_sprite()
-        self.root.after(60, self.loop)
+        self.draw()
+        self.root.after(55, self.loop)
 
-    def build_animated_grid(self, name: str):
-        grid = [list(row) for row in BASE_24X24]
-
-        # Evolutionstypische Pixel-Akzente
-        if name in ("Flamara", "Psiana", "Nachtara"):
-            grid[8][12] = "A"  # Stirn-Juwel / Mondring-Akzent
-        if name == "Aquana":
-            grid[6][5] = "A"
-            grid[6][18] = "A"
-            grid[14][2] = "A"
-            grid[15][1] = "A"
-        if name == "Folipurba":
-            grid[5][5] = "A"
-            grid[5][18] = "A"
-            grid[14][2] = "A"
-            grid[15][1] = "A"
-        if name == "Glaziola":
-            grid[4][5] = "A"
-            grid[4][18] = "A"
-            grid[14][2] = "A"
-            grid[15][1] = "A"
-        if name == "Feelinara":
-            grid[15][2] = "A"
-            grid[17][2] = "A"
-        if name == "Nachtara":
-            grid[16][3] = "A"
-            grid[17][3] = "A"
-
-        # Geh- & Glücks-Animation für Beine und Schweif
-        leg_shift = 0
-        tail_shift = 0
-        if self.state == "walk":
-            leg_shift = 1 if (self.frame % 6) < 3 else -1
-            tail_shift = -1 if (self.frame % 8) < 4 else 1
-        elif self.state == "happy":
-            leg_shift = -1 if (self.frame % 4) < 2 else 1
-            tail_shift = -1
-
-        # Beine (Zeilen 19..22) verschieben
-        if leg_shift != 0:
-            for r in range(19, 23):
-                old_row = grid[r][:]
-                grid[r] = ["."] * 24
-                for c in range(24):
-                    ch = old_row[c]
-                    if ch != ".":
-                        shift = leg_shift if c < 12 else -leg_shift
-                        nc = max(0, min(23, c + shift))
-                        grid[r][nc] = ch
-
-        # Schweif (Spalten 1..3, Zeilen 14..18) bewegen
-        if tail_shift != 0:
-            for r in range(14, 19):
-                nr = max(12, min(20, r + tail_shift))
-                for c in range(1, 4):
-                    ch = grid[r][c]
-                    if ch != ".":
-                        grid[r][c] = "."
-                        grid[nr][c] = ch
-
-        # Gesichtsausdruck beim Schlafen oder Glücklichsein
-        if self.state == "sleep":
-            grid[9][9] = "B"
-            grid[9][14] = "B"
-            grid[10][9] = "O"
-            grid[10][14] = "O"
-        elif self.state == "happy":
-            grid[9][9] = "B"
-            grid[9][14] = "B"
-            grid[8][9] = "O"
-            grid[8][14] = "O"
-            grid[11][11] = "A"
-            grid[11][12] = "A"
-
-        # Bei Blickrichtung nach links horizontal spiegeln
-        if self.direction == -1:
-            grid = [list(reversed(row)) for row in grid]
-
-        return grid
-
-    def draw_sprite(self):
+    def draw(self):
         self.canvas.delete("all")
         name = self.current_name.get()
-        pal = PALETTES[name]
-        grid = self.build_animated_grid(name)
+        self.load_pokemon_sprite(name)
 
-        hop_px = 0
+        offset_x = 0
+        offset_y = 0
+
         if self.state == "walk":
-            hop_px = -self.pixel_size if (self.frame % 6) < 3 else 0
+            offset_y = -6 if (self.frame % 8) < 4 else 0
+            offset_x = 2 if (self.frame % 8) < 4 else -2
         elif self.state == "happy":
-            hop_px = -(self.pixel_size * 2) if (self.frame % 4) < 2 else 0
+            offset_y = -18 if (self.frame % 6) < 3 else 0
         elif self.state == "sleep":
-            hop_px = self.pixel_size
+            offset_y = 10 + int(math.sin(self.frame * 0.12) * 2)
 
-        ox = 20
-        oy = 25 + hop_px
+        # Kleines Namensschild oben
+        self.canvas.create_rectangle(24, 10, 150, 34, fill="#1E2028", outline="#44485A", width=1)
+        self.canvas.create_text(87, 22, text=name, fill="#FFFFFF", font=("Segoe UI", 10, "bold"))
 
-        for r in range(24):
-            for c in range(24):
-                code = grid[r][c]
-                if code == ".":
-                    continue
-                color = pal.get(code, "#FF00FF")
-                x1 = ox + c * self.pixel_size
-                y1 = oy + r * self.pixel_size
-                x2 = x1 + self.pixel_size
-                y2 = y1 + self.pixel_size
-                self.canvas.create_rectangle(x1, y1, x2, y2, fill=color, outline=color)
+        sprite_pack = self.sprite_cache.get(name)
+        if sprite_pack:
+            img = sprite_pack["right"] if self.direction == 1 else sprite_pack["left"]
+            draw_x = self.win_w // 2 + offset_x
+            draw_y = self.win_h - 14 + offset_y
+            self.canvas.create_image(draw_x, draw_y, image=img, anchor="s")
 
         for p in self.particles:
             if p["kind"] == "heart":
-                self.canvas.create_text(p["x"], p["y"], text="♥", fill="#FF3B6B", font=("Courier", 14, "bold"))
+                self.canvas.create_text(p["x"], p["y"], text="♥", fill="#FF3B6B", font=("Courier", 15, "bold"))
             elif p["kind"] == "zzz":
-                self.canvas.create_text(p["x"], p["y"], text="Zzz", fill="#66A3FF", font=("Courier", 11, "bold"))
+                self.canvas.create_text(p["x"], p["y"], text="Zzz", fill="#66A3FF", font=("Courier", 12, "bold"))
 
 
 if __name__ == "__main__":
     try:
         root = tk.Tk()
-        app = PixelEeveeDesktopApp(root)
+        app = OriginalPixelEeveeApp(root)
         root.mainloop()
     except Exception as e:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, f"Fehler beim Starten:\n{e}", "PixelEevee Fehler", 0x10)
+        ctypes.windll.user32.MessageBoxW(0, f"Fehler beim Starten:\n{e}", "OriginalPixelEevee Fehler", 0x10)

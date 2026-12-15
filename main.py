@@ -1,12 +1,45 @@
-import math
 import os
 import random
+import sys
 import tkinter as tk
 from tkinter import ttk
 import traceback
 
+from PIL import Image, ImageOps, ImageTk
+
 TRANSPARENT_KEY = "#010203"
 FRAMES_PER_ANIM = 20
+SPRITE_SCALE = 3          # Pixel-Art wird 3x vergrößert (scharfe Pixel)
+STATES = ("walk", "happy", "lay", "sleep")
+
+
+def resource_path(rel: str) -> str:
+    """Pfad zu Ressourcen – funktioniert auch in der PyInstaller-EXE."""
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, rel)
+
+
+def load_frames():
+    """Lädt alle 4x20 Frames. Rückgabe: frames[zustand][richtung][index].
+
+    Die Sprites schauen im Sheet nach LINKS. Für 'rechts' (direction = 1)
+    werden sie gespiegelt. Transparenz: Pixel werden hart auf die
+    Tk-Transparenzfarbe gesetzt (Tk kennt keinen Alpha-Kanal).
+    """
+    key = tuple(int(TRANSPARENT_KEY[i:i + 2], 16) for i in (1, 3, 5))
+    frames = {}
+    for state in STATES:
+        frames[state] = {-1: [], 1: []}
+        for i in range(1, FRAMES_PER_ANIM + 1):
+            path = resource_path(os.path.join("assets", "frames", f"{state}_{i:02d}.png"))
+            img = Image.open(path).convert("RGBA")
+            img = img.resize((img.width * SPRITE_SCALE, img.height * SPRITE_SCALE), Image.NEAREST)
+            for direction, im in ((-1, img), (1, ImageOps.mirror(img))):
+                bg = Image.new("RGBA", im.size, key + (255,))
+                alpha = im.getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+                bg.paste(im, (0, 0), alpha)
+                frames[state][direction].append(ImageTk.PhotoImage(bg.convert("RGB")))
+    return frames
 
 
 class Eevee20FrameApp:
@@ -22,15 +55,15 @@ class Eevee20FrameApp:
         self.direction = 1        # 1 = rechts, -1 = links
         self.walk_ticks = 0
         self.state_ticks = 0
-        self.particles = []
 
-        self.win_w = 220
-        self.win_h = 200
+        self.win_w = 200
+        self.win_h = 280
         screen_w = max(400, self.root.winfo_screenwidth())
         screen_h = max(300, self.root.winfo_screenheight())
         self.bottom_y = max(10, screen_h - self.win_h - 48)
         start_x = max(10, (screen_w - self.win_w) // 2)
 
+        self.frames = load_frames()
         self.build_controls()
 
         self.pet_win = tk.Toplevel(self.root)
@@ -81,13 +114,6 @@ class Eevee20FrameApp:
         self.state_ticks = FRAMES_PER_ANIM * 2
         self.walk_ticks = 0
         self.status_var.set("Zustand: Freuen ♥ (20 Frames)")
-        for _ in range(5):
-            self.particles.append({
-                "kind": "heart",
-                "x": random.randint(65, 155),
-                "y": random.randint(45, 90),
-                "life": 30,
-            })
 
     def trigger_lay(self):
         self.state = "lay"
@@ -116,12 +142,6 @@ class Eevee20FrameApp:
 
     def loop(self):
         self.anim_idx = (self.anim_idx + 1) % FRAMES_PER_ANIM
-
-        for p in self.particles[:]:
-            p["y"] -= 2
-            p["life"] -= 1
-            if p["life"] <= 0:
-                self.particles.remove(p)
 
         screen_w = max(400, self.root.winfo_screenwidth())
         cur_x = self.pet_win.winfo_x()
@@ -157,13 +177,6 @@ class Eevee20FrameApp:
 
         elif self.state == "sleep":
             self.status_var.set("Zustand: Schlafen (20 Frames)")
-            if self.anim_idx in (4, 14):
-                self.particles.append({
-                    "kind": "zzz",
-                    "x": 148,
-                    "y": 72,
-                    "life": 32,
-                })
             if random.random() < 0.003:
                 self.wake_up()
             self.pet_win.geometry(f"+{cur_x}+{self.bottom_y}")
@@ -171,165 +184,11 @@ class Eevee20FrameApp:
         self.draw_frame()
         self.root.after(60, self.loop)
 
-    def tx(self, cx, lx):
-        return cx + lx * self.direction
-
-    def ty(self, cy, ly):
-        return cy + ly
-
     def draw_frame(self):
+        """Zeichnet den aktuellen Sprite-Frame (unten mittig am Fensterrand)."""
         self.canvas.delete("all")
-        t = (self.anim_idx / FRAMES_PER_ANIM) * 2.0 * math.pi
-
-        hop_y = 0
-        body_drop = 0
-        leg_f = 0
-        leg_b = 0
-        tail_w = 0
-        ear_t = 0
-        closed_eyes = False
-        happy_eyes = False
-
-        if self.state == "walk":
-            hop_y = -int(abs(math.sin(t)) * 10)
-            leg_f = int(math.sin(t) * 9)
-            leg_b = -int(math.sin(t) * 9)
-            tail_w = int(math.cos(t) * 6)
-            ear_t = int(math.sin(t) * 3)
-        elif self.state == "happy":
-            hop_y = -int(abs(math.sin(t * 2.0)) * 20)
-            leg_f = int(math.sin(t * 2.0) * 10)
-            leg_b = int(math.cos(t * 2.0) * 10)
-            tail_w = int(math.sin(t * 3.0) * 8)
-            ear_t = -4
-            happy_eyes = True
-        elif self.state == "lay":
-            prog = min(1.0, self.anim_idx / max(1, FRAMES_PER_ANIM - 1))
-            body_drop = int(prog * 18)
-            leg_f = -int(prog * 9)
-            leg_b = int(prog * 9)
-            tail_w = int(prog * 5)
-            closed_eyes = prog > 0.75
-        elif self.state == "sleep":
-            body_drop = 18
-            breath = int(math.sin(t) * 3)
-            leg_f = -9
-            leg_b = 9 + breath
-            tail_w = breath
-            closed_eyes = True
-
-        cx = 112
-        cy = 135 + hop_y + body_drop
-        outline = "#231F20"
-        fur = "#C48E52"
-        fur_dark = "#87562B"
-        ruff = "#F7E9C6"
-
-        # Schweif
-        self.canvas.create_oval(
-            self.tx(cx, -52), self.ty(cy, -26 + tail_w),
-            self.tx(cx, -18), self.ty(cy, 4 + tail_w),
-            fill=fur, outline=outline, width=3
-        )
-        self.canvas.create_oval(
-            self.tx(cx, -56), self.ty(cy, -30 + tail_w),
-            self.tx(cx, -34), self.ty(cy, -10 + tail_w),
-            fill=ruff, outline=outline, width=2
-        )
-
-        # Hinterbein
-        self.canvas.create_line(
-            self.tx(cx, -20), self.ty(cy, 8),
-            self.tx(cx, -24 + leg_b), self.ty(cy, 28),
-            fill=outline, width=10, capstyle="round"
-        )
-        self.canvas.create_line(
-            self.tx(cx, -20), self.ty(cy, 8),
-            self.tx(cx, -24 + leg_b), self.ty(cy, 28),
-            fill=fur_dark, width=5, capstyle="round"
-        )
-
-        # Körper
-        self.canvas.create_oval(
-            self.tx(cx, -28), self.ty(cy, -12),
-            self.tx(cx, 22), self.ty(cy, 18),
-            fill=fur, outline=outline, width=3
-        )
-
-        # Vorderbein
-        self.canvas.create_line(
-            self.tx(cx, 12), self.ty(cy, 8),
-            self.tx(cx, 16 + leg_f), self.ty(cy, 28),
-            fill=outline, width=10, capstyle="round"
-        )
-        self.canvas.create_line(
-            self.tx(cx, 12), self.ty(cy, 8),
-            self.tx(cx, 16 + leg_f), self.ty(cy, 28),
-            fill=fur, width=5, capstyle="round"
-        )
-
-        # Kragen
-        self.canvas.create_oval(
-            self.tx(cx, 2), self.ty(cy, -18),
-            self.tx(cx, 30), self.ty(cy, 12),
-            fill=ruff, outline=outline, width=2.5
-        )
-
-        # Kopf
-        self.canvas.create_oval(
-            self.tx(cx, 6), self.ty(cy, -42),
-            self.tx(cx, 42), self.ty(cy, -8),
-            fill=fur, outline=outline, width=3
-        )
-
-        # Ohren
-        self.canvas.create_polygon(
-            [
-                self.tx(cx, 12), self.ty(cy, -38),
-                self.tx(cx, 4), self.ty(cy, -70 + ear_t),
-                self.tx(cx, 24), self.ty(cy, -40),
-            ],
-            fill=fur, outline=outline, width=2.5
-        )
-        self.canvas.create_polygon(
-            [
-                self.tx(cx, 28), self.ty(cy, -38),
-                self.tx(cx, 38), self.ty(cy, -70 + ear_t),
-                self.tx(cx, 40), self.ty(cy, -39),
-            ],
-            fill=fur, outline=outline, width=2.5
-        )
-
-        # Augen
-        if closed_eyes:
-            self.canvas.create_line(
-                self.tx(cx, 26), self.ty(cy, -25),
-                self.tx(cx, 36), self.ty(cy, -25),
-                fill=outline, width=3
-            )
-        elif happy_eyes:
-            self.canvas.create_arc(
-                self.tx(cx, 25), self.ty(cy, -30),
-                self.tx(cx, 36), self.ty(cy, -20),
-                start=0, extent=180, style="arc", outline=outline, width=3
-            )
-        else:
-            self.canvas.create_oval(
-                self.tx(cx, 28), self.ty(cy, -30),
-                self.tx(cx, 34), self.ty(cy, -22),
-                fill=outline, outline=""
-            )
-            self.canvas.create_oval(
-                self.tx(cx, 30), self.ty(cy, -28),
-                self.tx(cx, 32), self.ty(cy, -26),
-                fill="#FFFFFF", outline=""
-            )
-
-        for p in self.particles:
-            if p["kind"] == "heart":
-                self.canvas.create_text(p["x"], p["y"], text="♥", fill="#FF3B6B", font=("Courier", 15, "bold"))
-            elif p["kind"] == "zzz":
-                self.canvas.create_text(p["x"], p["y"], text="Zzz", fill="#66A3FF", font=("Courier", 12, "bold"))
+        img = self.frames[self.state][self.direction][self.anim_idx]
+        self.canvas.create_image(self.win_w // 2, self.win_h, image=img, anchor="s")
 
 
 if __name__ == "__main__":

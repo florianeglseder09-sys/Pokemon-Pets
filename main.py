@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, ImageTk
 TRANSPARENT_KEY = "#010203"
 FRAMES_PER_ANIM = 20
 SPRITE_SCALE = 3          # Pixel-Art wird 3x vergrößert (scharfe Pixel)
-STATES = ("walk", "happy", "lay", "sleep")
+STATES = ("walk", "happy", "lay", "falling", "sleep")
 
 
 def resource_path(rel: str) -> str:
@@ -55,6 +55,7 @@ class Eevee20FrameApp:
         self.direction = 1        # 1 = rechts, -1 = links
         self.walk_ticks = 0
         self.state_ticks = 0
+        self.sleep_phase = "falling"   # "falling" = Einschlafen (1x), "deep" = Tiefschlaf (Schleife)
 
         self.win_w = 200
         self.win_h = 280
@@ -123,6 +124,7 @@ class Eevee20FrameApp:
 
     def trigger_sleep(self):
         self.state = "sleep"
+        self.sleep_phase = "falling"
         self.anim_idx = 0
         self.status_var.set("Zustand: Schlafen (20 Frames)")
 
@@ -177,7 +179,9 @@ class Eevee20FrameApp:
 
         elif self.state == "sleep":
             self.status_var.set("Zustand: Schlafen (20 Frames)")
-            if random.random() < 0.003:
+            if self.sleep_phase == "falling" and self.anim_idx == 0:
+                self.sleep_phase = "deep"   # Einschlaf-Animation einmal durch -> Tiefschlaf
+            if self.sleep_phase == "deep" and random.random() < 0.003:
                 self.wake_up()
             self.pet_win.geometry(f"+{cur_x}+{self.bottom_y}")
 
@@ -187,7 +191,8 @@ class Eevee20FrameApp:
     def draw_frame(self):
         """Zeichnet den aktuellen Sprite-Frame (unten mittig am Fensterrand)."""
         self.canvas.delete("all")
-        img = self.frames[self.state][self.direction][self.anim_idx]
+        key = "falling" if (self.state == "sleep" and self.sleep_phase == "falling") else self.state
+        img = self.frames[key][self.direction][self.anim_idx]
         self.canvas.create_image(self.win_w // 2, self.win_h, image=img, anchor="s")
 
 

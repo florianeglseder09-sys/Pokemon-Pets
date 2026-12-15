@@ -1,0 +1,9 @@
+Hier die Frames von Folipurba (Leafeon) ablegen, z. B.:
+walk_01.png ... walk_20.png      (Pflicht)
+happy_01.png ...                 (Freuen)
+falling_01.png ...               (Einschlafen)
+sleep_01.png ...                 (Tiefschlaf)
+Optional: lay_01.png ...         (Hinlegen)
+
+PNG, transparenter Hintergrund, Pokemon schaut nach LINKS, Fuesse am unteren Rand.
+Sobald walk_01.png vorhanden ist, erscheint Folipurba automatisch im Dropdown.
